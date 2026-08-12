@@ -4,7 +4,7 @@
  */
 
 import { Camera } from './gl.js';
-import { Orbitals } from './orbitals.js';
+import { Orbitals, rnl } from './orbitals.js';
 import { Vsepr, PRESETS } from './vsepr.js';
 
 const $ = (id) => document.getElementById(id);
@@ -28,6 +28,15 @@ const state = {
   n: 2, l: 1, m: 0,
   hyb: 'sp3', mix: 1,
   bonds: 2, lone: 2,
+};
+
+// ── what each board is actually computing ──────────────────────────
+
+const ABOUT = {
+  orbitals: 'This is not a model or an artist\u2019s drawing. For every pixel, every frame, the graphics card evaluates the exact hydrogen wavefunction \u2014 the formula on the board \u2014 at about ninety points along the line of sight and adds up the glow (a technique called raymarching). Yellow where \u03c8 is positive, blue where negative; brightness is \u03c8\u00b2. Distances are real Bohr radii (0.53 \u00c5ngstr\u00f6m units), scaled to fit the board.',
+  wave: 'The 3-D cloud behind this text is the orbital you last picked, still rendered live. The graph below is its radial part R(r) \u2014 the same function the shader evaluates \u2014 with the shaded curve showing r\u00b2R\u00b2, the probability of finding the electron at each distance from the nucleus.',
+  hybrid: 'The slider builds \u03c8 = c\u2080\u00b72s + c\u2081\u00b72p\u2093 + \u2026 \u2014 a plain weighted sum of the hydrogen solutions, evaluated live exactly like the Orbitals board, with the weights kept normalised. Waves that reinforce on one side and cancel on the other make the directed lobe that real bonds are built from.',
+  vsepr: 'The atoms are not placed \u2014 they are released. Each electron domain is a point pinned to a sphere, repelling every other like charges (1/d\u00b2); the simulation nudges them every frame until they settle. Lone pairs push 1.22\u00d7 harder, because they sit closer to the nucleus and spread wider \u2014 and that single bias is why water reads \u2248104.5\u00b0 below. The code was never told that number.',
 };
 
 // ── the live equation, written in chalk ─────────────────────────────
@@ -75,6 +84,12 @@ function updateEquation() {
       `<i>ψ</i> ∝ ${fmt(RADIAL_TEXT[`${n},${l}`] || '')} · ${fmt(ANGULAR_TEXT[`${l},${m}`] || '')}`;
     $('eq-note').textContent =
       `an exact solution of the Schrödinger equation for hydrogen · ${n - l - 1} radial node${n - l - 1 === 1 ? '' : 's'}, ${l} angular`;
+  } else if (mode === 'wave') {
+    const { n, l } = state;
+    $('eq-title').innerHTML = `<i>\u03c8</i> \u2014 the wavefunction`;
+    $('eq-body').innerHTML =
+      `R(<i>r</i>) \u221d ${fmt(RADIAL_TEXT[`${n},${l}`] || '')} &nbsp; for &nbsp; <b>${n}${SUBSHELL[l]}</b>`;
+    $('eq-note').textContent = 'pick n and \u2113 in the tray \u2014 the curve, the cloud and the count of nodes follow';
   } else if (mode === 'hybrid') {
     const eq = {
       sp: '<i>ψ</i> = (s + p<sub>z</sub>) / √2',
@@ -145,10 +160,95 @@ function refreshVseprTray() {
   sel.value = preset >= 0 ? String(preset) : '';
 }
 
+function drawRadialGraph() {
+  const cv = $('radial-graph');
+  if (!cv) return;
+  const g = cv.getContext('2d');
+  const W = cv.width, H = cv.height, pad = 46;
+  g.clearRect(0, 0, W, H);
+  const { n, l } = state;
+  const rmax = n * n * 2.6 + 6;
+  const N = 300;
+  const Rs = [], Ps = [];
+  let maxR = 1e-9, maxP = 1e-9;
+  for (let i = 0; i <= N; i++) {
+    const r = (i / N) * rmax;
+    const R = rnl(n, l, r);
+    const P = r * r * R * R;
+    Rs.push(R); Ps.push(P);
+    maxR = Math.max(maxR, Math.abs(R));
+    maxP = Math.max(maxP, P);
+  }
+  const x = (i) => pad + (i / N) * (W - pad - 16);
+  const yMid = H * 0.5;
+  // shaded probability r^2 R^2 (yellow chalk)
+  g.beginPath();
+  g.moveTo(x(0), H - 24);
+  for (let i = 0; i <= N; i++) g.lineTo(x(i), H - 24 - (Ps[i] / maxP) * (H - 70));
+  g.lineTo(x(N), H - 24);
+  g.closePath();
+  g.fillStyle = 'rgba(232, 210, 122, 0.20)';
+  g.fill();
+  g.strokeStyle = 'rgba(232, 210, 122, 0.85)';
+  g.lineWidth = 2;
+  g.stroke();
+  // zero axis for R
+  g.strokeStyle = 'rgba(233,231,218,0.25)';
+  g.lineWidth = 1;
+  g.beginPath(); g.moveTo(pad, yMid); g.lineTo(W - 16, yMid); g.stroke();
+  // R(r) in white chalk, drawn about the mid axis
+  g.beginPath();
+  for (let i = 0; i <= N; i++) {
+    const y = yMid - (Rs[i] / maxR) * (H * 0.30);
+    i ? g.lineTo(x(i), y) : g.moveTo(x(i), y);
+  }
+  g.strokeStyle = '#e9e7da';
+  g.lineWidth = 2.5;
+  g.stroke();
+  // node crossings, marked in pink chalk
+  let nodes = 0;
+  g.fillStyle = '#d8a0b8';
+  for (let i = 1; i <= N; i++) {
+    if (Rs[i - 1] !== 0 && Math.sign(Rs[i]) !== Math.sign(Rs[i - 1]) && (i / N) * rmax > 0.05) {
+      nodes++;
+      const xi = x(i);
+      g.beginPath(); g.arc(xi, yMid, 5, 0, Math.PI * 2); g.fill();
+    }
+  }
+  // labels
+  g.fillStyle = 'rgba(233,231,218,0.6)';
+  g.font = 'italic 15px "STIX Two Text", serif';
+  g.fillText('R(r)', pad + 6, 26);
+  g.fillStyle = 'rgba(232,210,122,0.8)';
+  g.fillText('r\u00b2R\u00b2 \u2014 where the electron lives', pad + 6, H - 34);
+  g.fillStyle = 'rgba(233,231,218,0.45)';
+  g.fillText('r \u2192 (Bohr radii)', W - 150, H - 6);
+  $('graph-caption').textContent =
+    `the radial wave of ${state.n}${SUBSHELL[state.l]} \u2014 ${nodes} spherical node${nodes === 1 ? '' : 's'} (pink), plus ${state.l} angular`;
+}
+
+function refreshWaveTray() {
+  steps($('wave-n'), [1, 2, 3, 4], state.n, (v) => {
+    state.n = v;
+    state.l = Math.min(state.l, v - 1);
+    state.m = Math.max(-state.l, Math.min(state.l, state.m));
+    apply();
+  });
+  steps($('wave-l'), [...Array(state.n).keys()], state.l, (v) => {
+    state.l = v;
+    state.m = 0;
+    apply();
+  }, (v) => SUBSHELL[v]);
+}
+
 function apply() {
   if (mode === 'orbitals') {
     orbitals.setOrbital(state.n, state.l, state.m);
     refreshOrbitalTray();
+  } else if (mode === 'wave') {
+    orbitals.setOrbital(state.n, state.l, state.m);
+    refreshWaveTray();
+    drawRadialGraph();
   } else if (mode === 'hybrid') {
     orbitals.setHybrid(state.hyb, state.mix);
     steps($('pick-hyb'), ['sp', 'sp2', 'sp3'], state.hyb,
@@ -187,10 +287,15 @@ for (const btn of document.querySelectorAll('.mode')) {
     mode = btn.dataset.mode;
     document.querySelectorAll('.mode').forEach((b) => b.classList.toggle('on', b === btn));
     $('tray-orbitals').hidden = mode !== 'orbitals';
+    $('tray-wave').hidden = mode !== 'wave';
     $('tray-hybrid').hidden = mode !== 'hybrid';
     $('tray-vsepr').hidden = mode !== 'vsepr';
+    $('lesson').hidden = mode !== 'wave';
+    $('equation').hidden = mode === 'wave';   // the lesson replaces the board writing
     $('legend').style.visibility = mode === 'vsepr' ? 'hidden' : 'visible';
     $('legend-lone').hidden = mode !== 'vsepr';
+    $('board-note-body').textContent = ABOUT[mode];
+    $('board-note').open = false;
     cam.dist = mode === 'vsepr' ? 5.4 : 4.6;
     apply();
   });
@@ -220,6 +325,7 @@ function resize() {
   }
 }
 
+$('board-note-body').textContent = ABOUT[mode];
 apply();
 let last = performance.now(), eqTick = 0;
 function frame(now) {

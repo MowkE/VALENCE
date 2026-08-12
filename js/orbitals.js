@@ -128,7 +128,7 @@ void main() {
 
 // ── JS mirrors of the wavefunctions, for brightness normalisation ──
 
-function rnl(n, l, r) {
+export function rnl(n, l, r) {
   if (n === 1) return 2 * Math.exp(-r);
   if (n === 2 && l === 0) return 0.3536 * (2 - r) * Math.exp(-r / 2);
   if (n === 2 && l === 1) return 0.2041 * r * Math.exp(-r / 2);

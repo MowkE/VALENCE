@@ -18,6 +18,7 @@
     <div id="brand">Valence</div>
     <nav id="modes">
       <button class="mode on" data-mode="orbitals">Orbitals</button>
+      <button class="mode" data-mode="wave">The wavefunction</button>
       <button class="mode" data-mode="hybrid">Hybridization</button>
       <button class="mode" data-mode="vsepr">VSEPR</button>
     </nav>
@@ -28,6 +29,47 @@
     <div id="eq-body"></div>
     <div id="eq-note"></div>
   </div>
+
+  <details id="board-note">
+    <summary>about this board</summary>
+    <p id="board-note-body"></p>
+  </details>
+
+  <aside id="lesson" hidden>
+    <h2>What is ψ, actually?</h2>
+    <p>An electron isn’t a little ball on an orbit. It’s described by <i>ψ</i> —
+    a number spread over all of space, positive in some places, negative in
+    others, like the height of a ripple. Ask “where <i>is</i> the electron?”
+    and quantum mechanics answers with the whole cloud at once.</p>
+
+    <h3>ψ² is where you’ll find it</h3>
+    <p>ψ itself can’t be observed. Square it, and you get probability:
+    where <i>ψ</i>² is large, the electron turns up often. The clouds on the
+    Orbitals board are exactly that — <i>ψ</i>² painted in space, bright
+    where finding the electron is likely.</p>
+
+    <h3>The sign matters — the yellow &amp; blue</h3>
+    <p>Squaring erases the sign, so why keep it? Because waves add. Bring two
+    atoms together: where their ψ’s agree in sign they reinforce, electron
+    density piles up between the nuclei, and that pile-up <i>is</i> a chemical
+    bond. Where they disagree, they cancel — an antibond. Chemistry runs on
+    this arithmetic.</p>
+
+    <h3>Nodes — the forbidden surfaces</h3>
+    <p>Wherever ψ passes through zero there is a surface on which the electron
+    is <i>never</i> found — yet it exists happily on both sides. Every orbital
+    has <i>n</i>−<i>ℓ</i>−1 spherical nodes and <i>ℓ</i> angular ones. Watch the
+    curve below cross zero:</p>
+
+    <canvas id="radial-graph" width="760" height="380"></canvas>
+    <p id="graph-caption" class="caption"></p>
+
+    <h3>Why whole numbers?</h3>
+    <p>Confine any wave and only certain patterns fit — a guitar string plays
+    discrete harmonics, never a smear between them. <i>n</i>, <i>ℓ</i>, <i>m</i>
+    are the 3-D version of “which harmonic.” Quantization isn’t a rule imposed
+    on atoms; it’s just what waves do in a small space.</p>
+  </aside>
 
   <div id="legend">
     <span><i class="chip plus"></i> ψ &gt; 0</span>
@@ -48,6 +90,17 @@
       <div class="knob">
         <label>m</label>
         <div class="steps" id="pick-m"></div>
+      </div>
+    </div>
+
+    <div id="tray-wave" class="tray-group" hidden>
+      <div class="knob">
+        <label>n</label>
+        <div class="steps" id="wave-n"></div>
+      </div>
+      <div class="knob">
+        <label>ℓ</label>
+        <div class="steps" id="wave-l"></div>
       </div>
     </div>
 
