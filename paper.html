@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chemistry with one more axis · VALENCE</title>
+  <meta name="description" content="The math behind the VALENCE 4D board: why five electron domains form a perfect 5-cell at 104.48 degrees, why eight form the 16-cell, how sp4 hybrids work, and what a four-dimensional periodic table would look like." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%231a231f'/><ellipse cx='50' cy='38' rx='14' ry='24' fill='%23e8d27a'/><ellipse cx='50' cy='72' rx='11' ry='17' fill='%238fb8d8'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet" />
+  <style>
+    /* The take-home handout: the same slate and chalk as the board,
+       set for long reading instead of live instruments. */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --slate: #141c18;
+      --slate-2: #1a231f;
+      --chalk: #e9e7da;
+      --chalk-dim: #9aa89e;
+      --rule: #2c3a32;
+      --yellow: #e8d27a;
+      --blue: #8fb8d8;
+      --pink: #d8a0b8;
+      --serif: "STIX Two Text", "Times New Roman", serif;
+    }
+    html { background: var(--slate); }
+    body {
+      color: var(--chalk);
+      font: 16.5px/1.72 var(--serif);
+      padding: 0 24px 90px;
+    }
+    ::selection { background: var(--chalk); color: var(--slate); }
+    a { color: var(--yellow); text-decoration: none; border-bottom: 1px dashed var(--yellow); }
+    a:hover { color: var(--chalk); border-bottom-color: var(--chalk); }
+    i { font-style: italic; }
+    sub, sup { font-size: 11px; }
+
+    .sheet { max-width: 680px; margin: 0 auto; }
+
+    header.mast {
+      display: flex; align-items: baseline; justify-content: space-between;
+      padding: 22px 0 10px;
+      border-bottom: 1px solid var(--rule);
+      margin-bottom: 44px;
+    }
+    .wordmark { font-variant: small-caps; font-weight: 600; font-size: 19px; }
+    .wordmark a { color: var(--chalk); border: none; }
+    .wordmark a:hover { color: var(--yellow); }
+    .handout-tag { font-style: italic; font-size: 13px; color: var(--chalk-dim); }
+
+    h1 { font-size: 40px; line-height: 1.15; font-weight: 600; margin-bottom: 10px; }
+    .subtitle { font-style: italic; font-size: 19px; color: var(--chalk-dim); line-height: 1.5; }
+    .byline { margin-top: 18px; font-size: 13.5px; color: var(--chalk-dim); font-style: italic; }
+
+    .abstract {
+      margin: 36px 0 8px;
+      padding: 18px 20px;
+      border: 1px solid var(--rule);
+      border-radius: 4px;
+      background: rgba(0, 0, 0, 0.24);
+      font-size: 15px;
+      line-height: 1.7;
+    }
+    .abstract .lede { font-variant: small-caps; letter-spacing: 0.04em; color: var(--yellow); }
+
+    h2 {
+      font-size: 23px; font-weight: 600;
+      margin: 52px 0 12px;
+    }
+    h2 .no { color: var(--yellow); font-weight: 500; margin-right: 10px; }
+    p { margin-bottom: 14px; }
+    p.math {
+      text-align: center;
+      font-size: 18.5px;
+      margin: 20px 0;
+      color: var(--chalk);
+    }
+
+    table {
+      border-collapse: collapse;
+      margin: 20px auto;
+      font-size: 15px;
+    }
+    th, td { padding: 6px 16px; text-align: center; border-bottom: 1px solid var(--rule); }
+    th { font-style: italic; font-weight: 500; color: var(--chalk-dim); }
+    td b { font-weight: 600; }
+    .hl td { color: var(--yellow); }
+
+    figure {
+      margin: 26px 0;
+      padding: 16px;
+      border: 1px solid var(--rule);
+      border-radius: 4px;
+      background: rgba(0, 0, 0, 0.24);
+    }
+    figure svg { width: 100%; height: auto; display: block; }
+    figcaption {
+      margin-top: 10px;
+      font-style: italic;
+      font-size: 13.5px;
+      color: var(--chalk-dim);
+      line-height: 1.55;
+    }
+
+    .callout {
+      margin: 24px 0;
+      padding: 14px 18px;
+      border-left: 3px solid var(--pink);
+      background: rgba(216, 160, 184, 0.06);
+      font-size: 15px;
+    }
+    .callout b { color: var(--pink); font-weight: 600; }
+
+    .refs { font-size: 14px; color: var(--chalk-dim); line-height: 1.7; }
+    .refs li { margin: 0 0 10px 22px; }
+
+    footer.back {
+      margin-top: 64px;
+      padding-top: 18px;
+      border-top: 1px solid var(--rule);
+      font-style: italic;
+    }
+    @media (max-width: 560px) {
+      h1 { font-size: 30px; }
+      th, td { padding: 5px 8px; }
+    }
+  </style>
+</head>
+<body>
+<div class="sheet">
+
+  <header class="mast">
+    <span class="wordmark"><a href="index.html">Valence</a></span>
+    <span class="handout-tag">handout · take one</span>
+  </header>
+
+  <h1>Chemistry with one more axis</h1>
+  <p class="subtitle">What VSEPR, hybridization, and the shell model do
+  when space has four dimensions, worked out from the rules you already
+  know.</p>
+  <p class="byline">notes to accompany the VALENCE 4D board · August 2026</p>
+
+  <div class="abstract">
+    <span class="lede">Abstract.</span> We keep every rule of introductory
+    chemistry (electrons repel, they fill orbitals in pairs, electron
+    domains spread out as far as they can) and change exactly one thing:
+    the number of spatial axes, from three to four. Three results follow.
+    First, five electron domains arrange themselves into a perfectly
+    symmetric figure called the 5-cell, every angle equal to
+    arccos(−1/4) ≈ 104.48°, which ends the axial-versus-equatorial
+    compromise of the trigonal bipyramid. Second, for six, seven, or eight
+    domains the best guaranteed spacing is exactly 90°, and eight domains
+    form the 16-cell, so hypervalence stops being crowded. Third, the
+    familiar octet rule becomes a ten-electron rule, which makes element
+    seven the four-dimensional cousin of carbon, bonding five ways through
+    sp⁴ hybrids. Along the way we look at the orbitals themselves, whose
+    nodes are stranger than any shape: one of them is the whole 3-D
+    world. Section 9 is the fine print about whether such atoms could
+    exist at all.
+  </div>
+
+  <h2><span class="no">1</span>The rules of the game</h2>
+  <p>This is a transplant experiment. We move chemistry into a
+  four-dimensional space and keep the furniture: point-like nuclei,
+  electrons that repel each other, wavefunctions, the Pauli principle
+  with electrons in pairs, and VSEPR's single idea that regions of
+  electron density push apart until they cannot improve. A fourth spatial
+  axis, called <i>w</i> here, is added to <i>x</i>, <i>y</i>, <i>z</i>.
+  It is a direction in the ordinary sense: perpendicular to all three at
+  once, impossible to point at from inside our world but easy to write
+  coordinates for.</p>
+  <p>Nothing in this note requires trust in pictures. Every claim is
+  either a short calculation you can check on paper or a theorem with a
+  citation at the end.</p>
+
+  <h2><span class="no">2</span>Where the domains live</h2>
+  <p>In VSEPR, only directions matter. Each electron domain sits at some
+  fixed distance from the nucleus, so in three dimensions the domains are
+  points on an ordinary sphere: all (x, y, z) with
+  x² + y² + z² = r². In four dimensions the same sentence gains one
+  term: all (x, y, z, w) with x² + y² + z² + w² = r². Mathematicians
+  call this the 3-sphere. It has one more degree of freedom than the
+  sphere you know, which is exactly the extra room the domains will
+  spend.</p>
+  <p>The board shows this arrangement through a projection, the same way
+  a photograph shows a 3-D scene on flat paper: divide out the
+  coordinate you cannot draw. Whatever the projection hides, the color
+  carries, on a thermal scale: bonds glow toward hot red as they lean
+  into +w, cool toward blue as they lean into −w, and sit grey near
+  w = 0.</p>
+
+  <h2><span class="no">3</span>The best seating charts, in two lines</h2>
+  <p>Suppose <i>n</i> domains settle into a perfectly symmetric
+  arrangement: unit vectors v₁ … v<sub>n</sub> from the nucleus, every
+  pair separated by the same angle θ. Perfect symmetry means the vectors
+  cancel: v₁ + v₂ + … + v<sub>n</sub> = 0. Now square that sum:</p>
+  <p class="math">0 = |v₁ + … + v<sub>n</sub>|² = n + n(n − 1) cos θ</p>
+  <p>because each vector contributes 1 and each of the n(n − 1) ordered
+  pairs contributes cos θ. Solving:</p>
+  <p class="math">cos θ = −1 / (n − 1)</p>
+  <p>That is the whole derivation, and it is dimension-blind. What
+  dimension controls is how many mutually equal-angled directions fit:
+  <i>n</i> such vectors need n − 1 axes. Three dimensions run out at
+  n = 4, the tetrahedron. A fourth axis admits n = 5:</p>
+  <table>
+    <tr><th>domains</th><th>angle</th><th>figure</th><th>needs</th></tr>
+    <tr><td>2</td><td>180°</td><td>line</td><td>1 axis</td></tr>
+    <tr><td>3</td><td>120°</td><td>triangle</td><td>2 axes</td></tr>
+    <tr><td>4</td><td>109.47°</td><td>tetrahedron</td><td>3 axes</td></tr>
+    <tr class="hl"><td>5</td><td><b>104.48°</b></td><td><b>5-cell</b></td><td><b>4 axes</b></td></tr>
+  </table>
+  <p>One worry deserves an answer: the board does not place these shapes,
+  it lets domains repel and settle, so how do we know repulsion finds
+  them? For these particular figures it is a proved theorem. Cohn and
+  Kumar showed that simplexes (the family above) and cross-polytopes
+  (Section 5) are <i>universally optimal</i>: they minimize energy for
+  every repulsion law that weakens smoothly with distance, our 1/d²
+  included. The simulation converges there because nothing better
+  exists.</p>
+
+  <h2><span class="no">4</span>Five bonds without compromise</h2>
+  <p>In our world, five domains are VSEPR's sore spot. The best they can
+  do is the trigonal bipyramid: two axial positions at 90° to three
+  equatorial ones at 120°. The jobs are provably unequal, which is why
+  PF₅'s axial bonds are measurably longer, and why the molecule plays
+  musical chairs (Berry pseudorotation) fast enough that NMR sees all
+  five fluorines as one.</p>
+  <p>With one more axis the frustration simply ends. Five domains settle
+  into the 5-cell, the four-dimensional relative of the tetrahedron:
+  five vertices, ten edges, every pair of bonds at
+  arccos(−1/4) = 104.478°, every position identical. Nothing is axial,
+  nothing is equatorial, and there is nothing left to pseudorotate.</p>
+  <div class="callout"><b>A coincidence worth savoring.</b> Water's bond
+  angle is measured at 104.45°, a hair from arccos(−1/4). The reasons
+  are unrelated: water is two bonds squeezed below 109.47° by two lone
+  pairs, while 104.48° is the exact five-fold symmetric angle in four
+  dimensions. The universe owes us no such rhyme, and delivers one
+  anyway.</div>
+
+  <h2><span class="no">5</span>Six through eight: right angles, guaranteed</h2>
+  <p>Above five domains the perfect-simplex formula stops applying, but
+  four dimensions still have a clean answer, due to Rankin. On the
+  sphere in <i>d</i> dimensions, for any number of points from d + 2 up
+  to 2d, the best achievable minimum separation is exactly 90°, and it
+  is reached by corners of the cross-polytope: the figure whose vertices
+  are ± each coordinate axis. For d = 4 that covers six, seven, and
+  eight domains.</p>
+  <p>Eight is the showpiece. The full cross-polytope in four dimensions
+  is the 16-cell, vertices at ±x, ±y, ±z, ±w: eight bonds, each with six
+  neighbors at exactly 90° and one partner directly opposite. It is
+  SF₆'s octahedral comfort extended to eight bonds. Compare our world,
+  where seven domains crowd to 72° (IF₇'s pentagonal bipyramid) and
+  eight must squeeze to roughly 75° in a square antiprism, the shape
+  XeF₈²⁻ settles for.</p>
+  <figure>
+    <svg viewBox="0 0 720 380" role="img" aria-label="Chart comparing the smallest settled bond angle in three versus four dimensions, for two through eight domains">
+      <g stroke="#2c3a32" stroke-width="1">
+        <line x1="60" y1="40" x2="660" y2="40" />
+        <line x1="60" y1="110" x2="660" y2="110" />
+        <line x1="60" y1="180" x2="660" y2="180" />
+        <line x1="60" y1="250" x2="660" y2="250" />
+      </g>
+      <g fill="#9aa89e" font-size="13" font-style="italic" font-family="STIX Two Text, serif">
+        <text x="14" y="44">180°</text>
+        <text x="14" y="114">150°</text>
+        <text x="14" y="184">120°</text>
+        <text x="20" y="254">90°</text>
+        <text x="60" y="345">2</text>
+        <text x="160" y="345">3</text>
+        <text x="260" y="345">4</text>
+        <text x="360" y="345">5</text>
+        <text x="460" y="345">6</text>
+        <text x="560" y="345">7</text>
+        <text x="656" y="345">8</text>
+        <text x="290" y="372">number of electron domains</text>
+      </g>
+      <polyline points="60,40 160,180 260,205 360,250 460,250 560,292 660,285"
+        fill="none" stroke="#8fb8d8" stroke-width="2.5" />
+      <polyline points="60,40 160,180 260,205 360,216 460,250 560,250 660,250"
+        fill="none" stroke="#e8d27a" stroke-width="2.5" />
+      <g fill="#8fb8d8">
+        <circle cx="360" cy="250" r="5"/><circle cx="560" cy="292" r="5"/><circle cx="660" cy="285" r="5"/>
+      </g>
+      <g fill="#e8d27a">
+        <circle cx="360" cy="216" r="5"/><circle cx="560" cy="250" r="5"/><circle cx="660" cy="250" r="5"/>
+      </g>
+      <text x="586" y="272" fill="#e8d27a" font-size="14" font-style="italic" font-family="STIX Two Text, serif">4-D</text>
+      <text x="586" y="316" fill="#8fb8d8" font-size="14" font-style="italic" font-family="STIX Two Text, serif">3-D</text>
+    </svg>
+    <figcaption>The smallest angle a central atom must accept, after
+    repulsion settles. The two worlds agree through four domains. From
+    five on, the fourth axis pays rent: 104.5° instead of 90° at five
+    domains, and a flat 90° floor from six through eight.</figcaption>
+  </figure>
+
+  <h2><span class="no">6</span>Hybrids: sp³ grows into sp⁴</h2>
+  <p>Hybridization is a change of recipe, not of physics: combine one s
+  orbital with p orbitals and you get directed lobes. The general recipe
+  for <i>n</i> equivalent hybrids is</p>
+  <p class="math">h<sub>k</sub> = ( s + √(n−1) · p<sub>k</sub> ) / √n</p>
+  <p>where p<sub>k</sub> means the p orbital pointing along direction
+  v<sub>k</sub>. These hybrids are orthonormal exactly when the
+  directions satisfy v<sub>i</sub>·v<sub>j</sub> = −1/(n − 1), which is
+  the simplex condition of Section 3. So the algebra of hybridization
+  and the geometry of VSEPR are the same fact wearing two hats.</p>
+  <p>In three dimensions the recipe tops out at n = 4 (sp³) for lack of
+  a fourth p orbital. Four-dimensional space provides one:
+  p<sub>w</sub>, a twin of p<sub>x</sub>, p<sub>y</sub>, p<sub>z</sub>
+  pointing along the new axis. Mixing s with all four gives
+  <b>sp⁴</b>: five identical lobes aimed at the corners of the 5-cell,
+  104.48° apart. And the d shell grows from five members to nine, so
+  expanded octets have deeper benches too.</p>
+
+  <h2><span class="no">7</span>Seeing a 4-D orbital from a 3-D world</h2>
+  <p>Before counting shells, it is worth asking what these orbitals
+  would look like, because no projection shows a function of
+  (x, y, z, w) honestly. The trick that works is the CT scanner's:
+  hold w fixed at some value w₀, render the 3-D slice, then slide w₀
+  and watch the picture change. The board's orbital view does exactly
+  this, with real 4-D hydrogen states evaluated on the slice.</p>
+  <p>The node bookkeeping survives the move: an orbital with quantum
+  numbers n and ℓ still has n − ℓ − 1 radial nodes and ℓ angular ones.
+  But every node is promoted one dimension. A radial node, a hollow
+  sphere in our chemistry, becomes a 3-sphere; a slice meets it as an
+  ordinary sphere that grows, shrinks, and vanishes as w₀ moves past
+  its radius. The 2s state shows this as a shell of silence that
+  breathes as you sweep.</p>
+  <p>Angular nodes are stranger, because a plane promoted is a full 3-D
+  hyperplane, and a hyperplane can be the very slice you are looking
+  at. Take 2p<sub>w</sub>, the p orbital aimed along the fourth axis:
+  ψ ∝ w · e<sup>−r/2.5</sup>. Its positive lobe lies entirely at
+  w &gt; 0, its negative lobe at w &lt; 0, and its nodal wall is
+  w = 0. That wall is not a surface in the slice; it <i>is</i> the
+  slice. At w₀ = 0 the orbital is invisible everywhere. Nudge w₀
+  positive and all of visible space glows with one sign of ψ; cross
+  zero and every point flips at once. An electron parked in this state
+  keeps its two lobes on either side of everything you can point to.</p>
+  <p>The subtlest trick belongs to 3d<sub>zw</sub>, with
+  ψ ∝ z · w · e<sup>−r/3.5</sup>. In any single slice it is
+  indistinguishable from a plain 2p<sub>z</sub>: two lobes along z,
+  sign flipping as w₀ crosses zero. A chemist confined to one slice
+  would confidently misassign it. Only the sweep through w reveals the
+  extra node, the way a flatlander needs a stack of cross-sections to
+  tell a sphere from a circle. Cross-sections are honest about what
+  they show and silent about what they cut.</p>
+
+  <h2><span class="no">8</span>Shells, the decet rule, and element seven</h2>
+  <p>Solve the hydrogen atom in four dimensions, keeping the 1/r
+  attraction (Section 9 explains that choice), and two familiar facts
+  shift by half a step. The energy ladder becomes
+  E<sub>n</sub> ∝ −1/(n + ½)², and each angular momentum level ℓ now
+  holds (ℓ + 1)² orbitals instead of 2ℓ + 1. Count a shell:</p>
+  <table>
+    <tr><th>shell</th><th>orbitals in 3-D</th><th>electrons</th><th>orbitals in 4-D</th><th>electrons</th></tr>
+    <tr><td>n = 1</td><td>1</td><td>2</td><td>1</td><td>2</td></tr>
+    <tr class="hl"><td>n = 2</td><td>4</td><td>8</td><td><b>5</b></td><td><b>10</b></td></tr>
+    <tr><td>n = 3</td><td>9</td><td>18</td><td>14</td><td>28</td></tr>
+  </table>
+  <p>The second shell is the one main-group chemistry lives in, and in
+  four dimensions it holds ten electrons: one s plus four p orbitals.
+  The octet rule becomes a <b>decet rule</b>. Redo Lewis-structure
+  bookkeeping with ten and the second row reorganizes itself:</p>
+  <table>
+    <tr><th>element</th><th>valence e⁻</th><th>bonds</th><th>lone pairs</th><th>rhymes with</th></tr>
+    <tr class="hl"><td>Z = 7</td><td>5</td><td><b>5</b></td><td>0</td><td>carbon</td></tr>
+    <tr><td>Z = 8</td><td>6</td><td>4</td><td>1</td><td>nitrogen</td></tr>
+    <tr><td>Z = 9</td><td>7</td><td>3</td><td>2</td><td>oxygen's pushier cousin</td></tr>
+    <tr><td>Z = 10</td><td>8</td><td>2</td><td>3</td><td>oxygen, the water-maker</td></tr>
+    <tr><td>Z = 11</td><td>9</td><td>1</td><td>4</td><td>a halogen</td></tr>
+    <tr><td>Z = 12</td><td>10</td><td>0</td><td>5</td><td>a noble gas</td></tr>
+  </table>
+  <p>Element seven is the star: five valence electrons, five sp⁴
+  hybrids, five bonds. The methane of this world is a central atom
+  holding five hydrogens in perfect 5-cell symmetry. And its water,
+  H₂X with X at Z = 10, carries two bonds and three lone pairs on a
+  five-domain frame, so it is still bent, with the lone pairs squeezing
+  the bond angle a little below 104.48° just as ours squeeze below
+  109.47°. You can dial exactly this on the board: two bonds, three
+  lone pairs.</p>
+  <figure>
+    <svg viewBox="0 0 720 360" role="img" aria-label="Energy level ladders for hydrogen in three and four dimensions">
+      <g stroke="#2c3a32" stroke-width="1" stroke-dasharray="5,5">
+        <line x1="70" y1="40" x2="330" y2="40" />
+        <line x1="390" y1="40" x2="650" y2="40" />
+      </g>
+      <g fill="#9aa89e" font-size="13" font-style="italic" font-family="STIX Two Text, serif">
+        <text x="70" y="30">E = 0, electron set free</text>
+        <text x="150" y="345">3-D hydrogen</text>
+        <text x="468" y="345">4-D hydrogen</text>
+      </g>
+      <g stroke="#e9e7da" stroke-width="2.5">
+        <line x1="110" y1="316" x2="290" y2="316" />
+        <line x1="110" y1="109" x2="290" y2="109" />
+        <line x1="110" y1="71" x2="290" y2="71" />
+      </g>
+      <g stroke="#e8d27a" stroke-width="2.5">
+        <line x1="430" y1="163" x2="610" y2="163" />
+        <line x1="430" y1="84" x2="610" y2="84" />
+        <line x1="430" y1="63" x2="610" y2="63" />
+      </g>
+      <g fill="#9aa89e" font-size="13.5" font-family="STIX Two Text, serif">
+        <text x="296" y="320">2 e⁻</text>
+        <text x="296" y="113">8 e⁻</text>
+        <text x="296" y="75">18 e⁻</text>
+        <text x="616" y="167">2 e⁻</text>
+        <text x="616" y="88">10 e⁻</text>
+        <text x="616" y="67">28 e⁻</text>
+      </g>
+      <g fill="#e9e7da" font-size="13.5" font-style="italic" font-family="STIX Two Text, serif">
+        <text x="70" y="320">n=1</text>
+        <text x="70" y="113">n=2</text>
+        <text x="70" y="75">n=3</text>
+        <text x="390" y="167">n=1</text>
+        <text x="390" y="88">n=2</text>
+        <text x="390" y="67">n=3</text>
+      </g>
+    </svg>
+    <figcaption>Both ladders use the same energy scale, in units of our
+    hydrogen's ground state. The 4-D ladder sits higher (shallower
+    binding, E ∝ −1/(n + ½)²) and its rungs hold more electrons:
+    2, 10, 28 against our 2, 8, 18.</figcaption>
+  </figure>
+  <p>One honest footnote: spin. We assumed electrons still come in
+  pairs. Four-dimensional rotation actually allows a richer kind of
+  spin, and reworking the Pauli count could change shell capacities.
+  That rabbit hole starts where this handout stops.</p>
+
+  <h2><span class="no">9</span>The fine print: could these atoms exist?</h2>
+  <p>Here is the caveat the rest of the paper stands on. Electrostatics
+  itself changes with dimension: field lines from a charge spread over a
+  sphere's surface, and in four dimensions that surface grows like r³,
+  so the true 4-D Coulomb force would fall as 1/r³ and its potential
+  as 1/r². That potential is exactly the borderline case quantum
+  mechanics cannot rescue. The kinetic-energy cost of confining an
+  electron scales the same way as the potential's pull, so for a strong
+  enough attraction there is no ground state: the electron spirals into
+  the nucleus, in loose terms, and no stable atom forms. Ehrenfest made
+  essentially this argument in 1917 to explain why physics as we know
+  it prefers three dimensions.</p>
+  <p>So this paper's universe cheats once, openly: it transplants the
+  3-D force law, attraction falling as 1/r², into four spatial
+  dimensions. The geometry of Sections 3 through 6 does not care; it
+  needs only the statement that domains repel and spread out, which
+  survives under any reasonable repulsion. The energy ladder of Section
+  8 does depend on the choice, and that is the asterisk to keep beside
+  the 4-D periodic table.</p>
+
+  <h2><span class="no">10</span>Back to the board</h2>
+  <p>The <a href="index.html">VALENCE board's 4D tab</a> runs all of
+  this live: domains released on the four-dimensional sphere, repelling
+  by 1/d², never told any answer in advance. Four experiments worth
+  your time. Set five bonds and watch the readout find 104.5° on its
+  own. Set eight and watch every angle land on 90°. Set two bonds and
+  three lone pairs to meet the other world's water, still bent, still
+  shy of its perfect angle, for the same reason as ours. Then flip the
+  tray to <i>orbitals</i>, pick 2p<sub>w</sub>, and let the slice
+  glide: somewhere in the middle of the sweep, an entire orbital will
+  hide from you behind your own universe.</p>
+
+  <h2><span class="no"></span>References</h2>
+  <ol class="refs">
+    <li>P. Ehrenfest, "In what way does it become manifest in the
+    fundamental laws of physics that space has three dimensions?",
+    Proceedings of the Royal Netherlands Academy of Arts and Sciences
+    20, 200 (1918).</li>
+    <li>R. A. Rankin, "The closest packing of spherical caps in
+    n dimensions", Proceedings of the Glasgow Mathematical Association
+    2, 139 (1955).</li>
+    <li>H. Cohn and A. Kumar, "Universally optimal distribution of
+    points on spheres", Journal of the American Mathematical Society
+    20, 99 (2007).</li>
+    <li>R. S. Berry, "Correlation of rates of intramolecular tunneling
+    processes, with application to some Group V compounds", Journal of
+    Chemical Physics 32, 933 (1960).</li>
+    <li>H. S. M. Coxeter, <i>Regular Polytopes</i>, 3rd edition, Dover
+    (1973). The 5-cell and 16-cell live in chapter 7.</li>
+  </ol>
+
+  <footer class="back">
+    <a href="index.html">return to the board</a>
+  </footer>
+
+</div>
+</body>
+</html>

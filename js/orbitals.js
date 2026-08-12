@@ -1,9 +1,9 @@
 /**
- * orbitals.js — real hydrogen wavefunctions, raymarched as volumetric
+ * orbitals.js: real hydrogen wavefunctions, raymarched as volumetric
  * chalk-smoke. The fragment shader evaluates ψ = R_nl(r) · Y_lm(θ,φ)
  * analytically at every sample: the radial polynomials for n ≤ 4 and the
  * real spherical harmonics for l ≤ 3 are written out below. Density is
- * ψ², and the sign of ψ picks the chalk — yellow for +, blue for −.
+ * ψ², and the sign of ψ picks the chalk: yellow for +, blue for −.
  *
  * Hybrid mode replaces (n,l,m) with a coefficient vector over the n = 2
  * basis [2s, 2px, 2py, 2pz]; sp, sp² and sp³ lobes appear as the mix
@@ -136,7 +136,7 @@ void main() {
     vec2 pc = uSup == 1 ? psiC(p) : vec2(psi(p), 0.0);
     float d2 = dot(pc, pc);
     // superpositions span a huge dynamic range (the 1s core outshines the
-    // outer lobes ~60x) — compress it so both stay visible
+    // outer lobes ~60x); compress it so both stay visible
     float dens = uSup == 1
       ? 1.45 * pow(min(d2 * uNorm, 3.0), 0.55)
       : min(d2 * uNorm, 2.0);

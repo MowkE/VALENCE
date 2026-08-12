@@ -1,4 +1,4 @@
-/* VALENCE — the lecture blackboard, alive.
+/* VALENCE: the lecture blackboard, alive.
    Deep green slate, a set of colored chalks (white for structure, yellow
    and blue for the wavefunction's two signs, pink for lone pairs), and
    STIX serif math written like board work. The one signature: the live
@@ -123,6 +123,11 @@ html, body {
 .chip.plus { background: var(--yellow); }
 .chip.minus { background: var(--blue); }
 .chip.lone { background: var(--pink); }
+.chip.wgrad {
+  width: 46px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #2640f2, #9999a8, #fa4229);
+}
 
 /* ── the chalk tray ── */
 #tray {
@@ -137,7 +142,9 @@ html, body {
   z-index: 10;
 }
 .tray-group { display: flex; gap: 26px; align-items: flex-end; flex-wrap: wrap; }
-.tray-group[hidden] { display: none; }   /* flex would defeat [hidden] — LUMA taught this */
+.tray-group[hidden] { display: none; }   /* flex would defeat [hidden]; LUMA taught this */
+.tray-sub { display: contents; }
+.tray-sub[hidden] { display: none; }         /* same lesson: contents would defeat [hidden] */
 .knob label {
   display: block;
   font-style: italic;
@@ -268,7 +275,7 @@ select {
 /* ── about this board ── */
 #board-note {
   position: fixed;
-  right: 24px; top: 118px;
+  right: 24px; top: 150px;
   max-width: 340px;
   z-index: 9;
 }
@@ -296,7 +303,7 @@ select {
 }
 
 /* ── the wavefunction lesson ── */
-#lesson, #suplesson {
+#lesson, #suplesson, #hyperlesson, #hyporblesson {
   position: fixed;
   top: 74px; left: 24px; bottom: 84px;
   width: min(460px, 44vw);
@@ -306,13 +313,13 @@ select {
   scrollbar-width: thin;
   scrollbar-color: var(--rule) transparent;
 }
-#lesson[hidden], #suplesson[hidden] { display: none; }
-#lesson h2, #suplesson h2 {
+#lesson[hidden], #suplesson[hidden], #hyperlesson[hidden], #hyporblesson[hidden] { display: none; }
+#lesson h2, #suplesson h2, #hyperlesson h2, #hyporblesson h2 {
   font-size: 24px;
   font-weight: 600;
   margin-bottom: 10px;
 }
-#lesson h3, #suplesson h3 {
+#lesson h3, #suplesson h3, #hyperlesson h3, #hyporblesson h3 {
   font-size: 17px;
   font-weight: 600;
   margin: 18px 0 6px;
@@ -320,14 +327,14 @@ select {
   display: inline-block;
   padding-bottom: 2px;
 }
-#lesson p, #suplesson p {
+#lesson p, #suplesson p, #hyperlesson p, #hyporblesson p {
   font-size: 14.5px;
   line-height: 1.65;
   color: var(--chalk);
   opacity: 0.92;
   margin-bottom: 4px;
 }
-#lesson i, #suplesson i { font-style: italic; }
+#lesson i, #suplesson i, #hyperlesson i, #hyporblesson i { font-style: italic; }
 #radial-graph {
   width: 100%;
   height: auto;
@@ -344,13 +351,13 @@ select {
 }
 
 @media (max-width: 760px) {
-  #lesson, #suplesson { width: auto; right: 24px; }
+  #lesson, #suplesson, #hyperlesson, #hyporblesson { width: auto; right: 24px; }
   #board-note { display: none; }
 }
 
 
 /* ── superposition readout + dials ── */
-#sup-readout {
+#sup-readout, #hyper-readout, #hyporb-readout {
   margin: 6px 0 10px;
   padding: 12px 14px;
   border: 1px solid var(--rule);
@@ -359,7 +366,7 @@ select {
   font-size: 14px;
   line-height: 1.7;
 }
-#sup-readout b { font-weight: 600; }
+#sup-readout b, #hyper-readout b, #hyporb-readout b { font-weight: 600; }
 #sup-readout .lightchip {
   display: inline-block;
   width: 30px; height: 13px;
@@ -377,3 +384,14 @@ select {
   font-style: italic;
   color: var(--chalk-dim);
 }
+
+/* ── link to the paper ── */
+.paper-link { margin-top: 18px; }
+.paper-link a {
+  color: var(--yellow);
+  font-style: italic;
+  text-decoration: none;
+  border-bottom: 1px dashed var(--yellow);
+  padding-bottom: 1px;
+}
+.paper-link a:hover { color: var(--chalk); border-bottom-color: var(--chalk); }

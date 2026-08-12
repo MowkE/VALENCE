@@ -6,6 +6,8 @@
 import { Camera } from './gl.js';
 import { Orbitals, rnl, SUP_E } from './orbitals.js';
 import { Vsepr, PRESETS } from './vsepr.js';
+import { Hyper } from './hyper.js';
+import { HypOrb, ORB4_STATES } from './hyporb.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
@@ -22,6 +24,8 @@ canvas.addEventListener('webglcontextlost', (e) => {
 const cam = new Camera(canvas);
 const orbitals = new Orbitals(gl);
 const vsepr = new Vsepr(gl);
+const hyper = new Hyper(gl);
+const hyporb = new HypOrb(gl);
 let mode = 'orbitals';
 
 const state = {
@@ -29,17 +33,21 @@ const state = {
   hyb: 'sp3', mix: 1,
   bonds: 2, lone: 2,
   supC: [1, 0, 0.9, 0], supPreset: 'antenna',
+  hbonds: 5, hlone: 0,
+  hview: 'bonds', horb: 2, hw0: 2.5,
 };
 let supClock = 0, supRunning = true;
+let hyporbSweep = true;
 
 // ── what each board is actually computing ──────────────────────────
 
 const ABOUT = {
-  orbitals: 'This is not a model or an artist\u2019s drawing. For every pixel, every frame, the graphics card evaluates the exact hydrogen wavefunction \u2014 the formula on the board \u2014 at about ninety points along the line of sight and adds up the glow (a technique called raymarching). Yellow where \u03c8 is positive, blue where negative; brightness is \u03c8\u00b2. Distances are real Bohr radii (0.53 \u00c5ngstr\u00f6m units), scaled to fit the board.',
-  wave: 'The 3-D cloud behind this text is the orbital you last picked, still rendered live. The graph below is its radial part R(r) \u2014 the same function the shader evaluates \u2014 with the shaded curve showing r\u00b2R\u00b2, the probability of finding the electron at each distance from the nucleus.',
-  hybrid: 'The slider builds \u03c8 = c\u2080\u00b72s + c\u2081\u00b72p\u2093 + \u2026 \u2014 a plain weighted sum of the hydrogen solutions, evaluated live exactly like the Orbitals board, with the weights kept normalised. Waves that reinforce on one side and cancel on the other make the directed lobe that real bonds are built from.',
-  sup: 'Same raymarched engine as the Orbitals board, but each mixed orbital now carries a clock that ticks at a rate set by its energy (E = \u221213.6/n\u00b2 eV \u2014 the AP formula). The board runs those clocks about 10\u00b9\u2075 times slower than reality. Brightness is still \u03c8\u00b2; the yellow\u2013blue tint follows the wave\u2019s phase as it turns.',
-  vsepr: 'The atoms are not placed \u2014 they are released. Each electron domain is a point pinned to a sphere, repelling every other like charges (1/d\u00b2); the simulation nudges them every frame until they settle. Lone pairs push 1.22\u00d7 harder, because they sit closer to the nucleus and spread wider \u2014 and that single bias is why water reads \u2248104.5\u00b0 below. The code was never told that number.',
+  orbitals: 'This is not a model or an artist\u2019s drawing. For every pixel, every frame, the graphics card evaluates the exact hydrogen wavefunction (the formula on the board) at about ninety points along the line of sight and adds up the glow, a technique called raymarching. Yellow where \u03c8 is positive, blue where negative; brightness is \u03c8\u00b2. Distances are real Bohr radii (0.53 \u00c5ngstr\u00f6m units), scaled to fit the board.',
+  wave: 'The 3-D cloud behind this text is the orbital you last picked, still rendered live. The graph below is its radial part R(r), the same function the shader evaluates, with the shaded curve showing r\u00b2R\u00b2, the probability of finding the electron at each distance from the nucleus.',
+  hybrid: 'The slider builds \u03c8 = c\u2080\u00b72s + c\u2081\u00b72p\u2093 + \u2026, a plain weighted sum of the hydrogen solutions, evaluated live exactly like the Orbitals board, with the weights kept normalised. Waves that reinforce on one side and cancel on the other make the directed lobe that real bonds are built from.',
+  sup: 'Same raymarched engine as the Orbitals board, but each mixed orbital now carries a clock that ticks at a rate set by its energy (E = \u221213.6/n\u00b2 eV, the AP formula). The board runs those clocks about 10\u00b9\u2075 times slower than reality. Brightness is still \u03c8\u00b2; the yellow and blue tint follows the wave\u2019s phase as it turns.',
+  vsepr: 'The atoms are not placed. They are released: each electron domain is a point pinned to a sphere, repelling every other like charges (1/d\u00b2), and the simulation nudges them every frame until they settle. Lone pairs push 1.22\u00d7 harder, because they sit closer to the nucleus and spread wider, and that single bias is why water reads \u2248104.5\u00b0 below. The code was never told that number.',
+  hyper: 'The same released-not-placed rule as the VSEPR board, with one change: the domains live on a sphere in four dimensions, so each one is a point (x, y, z, w) at a fixed distance from the nucleus. What you see is that arrangement projected down to 3-D, the way a photograph projects 3-D down to flat. Color carries the missing coordinate on a thermal scale: cool blue leans toward \u2212w, hot red toward +w, grey rides near w = 0. The 5-cell and the 16-cell are never placed by formula; they emerge from repulsion alone. The orbital view is the same raymarcher as the Orbitals board, pointed at true 4-D wavefunctions and cut at the w you choose.',
 };
 
 // ── superposition board: presets, spectral readout ─────────────────
@@ -122,6 +130,120 @@ function refreshSupTray() {
   });
 }
 
+// ── the 4D board: what settled, and how it compares to home ────────
+
+const HYPER_IDEAL = { 2: 180, 3: 120, 4: 109.47, 5: 104.48, 6: 90, 7: 90, 8: 90 };
+const HYPER_NAME = {
+  2: 'a straight line',
+  3: 'a flat triangle',
+  4: 'the tetrahedron, unchanged from 3-D',
+  5: 'the 5-cell: five bonds, none compromised',
+  6: 'an octahedron, fourth axis left to spare',
+  7: 'seven corners of the 16-cell',
+  8: 'the 16-cell: eight bonds, all at right angles',
+};
+const HYPER_3D = {
+  2: 'Two domains never needed extra room; 3-D gives the same 180°.',
+  3: 'Three domains never needed extra room; 3-D gives the same 120°.',
+  4: 'Four domains fit a flat 3-D slice, so methane keeps its 109.5° even here.',
+  5: 'In 3-D, five domains are forced into unequal jobs: 90° and 120°, the trigonal bipyramid.',
+  6: 'Six domains match 3-D’s octahedron; they never needed the extra axis.',
+  7: 'In 3-D, seven domains crowd down to 72° (the pentagonal bipyramid of IF₇).',
+  8: 'In 3-D, eight domains squeeze to about 75°. Here every neighbor sits at a clean 90°.',
+};
+
+function updateHyperReadout() {
+  const host = $('hyper-readout');
+  if (!host) return;
+  const n = state.hbonds + state.hlone;
+  const a = hyper.angles();
+  if (!a) {
+    host.innerHTML = '<b>One bond</b> makes no angles. Give it company.';
+    return;
+  }
+  const settled = Math.abs(a.min - (HYPER_IDEAL[n] ?? a.min)) < 1.5;
+  const alike = a.max - a.min < 1.0;
+  let angleLine = `smallest bond angle <b>${a.min.toFixed(1)}°</b>`;
+  if (alike) angleLine += ', and every pair reads the same';
+  else angleLine += ` (widest ${a.max.toFixed(1)}°)`;
+  let nameLine;
+  if (state.hlone > 0) {
+    nameLine = state.hlone === 1
+      ? 'The lone pair pushes 1.22× harder and squeezes the bonds, just as in water.'
+      : 'The lone pairs push 1.22× harder and squeeze the bonds, just as in water.';
+  } else if (settled) {
+    nameLine = `Settled: <b>${HYPER_NAME[n]}</b>. ${HYPER_3D[n]}`;
+  } else {
+    nameLine = 'Still settling. If it jams, hit shake in the tray.';
+  }
+  host.innerHTML =
+    `<b>${n} electron domains</b> released on the sphere in 4-D.<br/>` +
+    `${angleLine}.<br/>${nameLine}`;
+}
+
+function refreshHyperTray() {
+  steps($('hyper-view'), ['bonds', 'orb'], state.hview,
+    (v) => { state.hview = v; apply(); },
+    (v) => (v === 'bonds' ? 'domains' : 'orbitals'));
+  steps($('hyper-bonds'), [2, 3, 4, 5, 6, 7, 8], state.hbonds, (v) => {
+    state.hbonds = v;
+    state.hlone = Math.min(state.hlone, 8 - v);
+    apply();
+  });
+  steps($('hyper-lone'), [0, 1, 2, 3], state.hlone, (v) => {
+    state.hlone = Math.min(v, 8 - state.hbonds);
+    apply();
+  });
+  steps($('hyporb-state'), [0, 1, 2, 3, 4], state.horb,
+    (v) => { state.horb = v; apply(); },
+    (v) => ORB4_STATES[v].label);
+}
+
+/** legend, lessons, tray halves and camera, per hyper view */
+function syncHyperChrome() {
+  const orb = state.hview === 'orb';
+  $('hyper-sub-bonds').hidden = orb;
+  $('hyper-sub-orb').hidden = !orb;
+  $('hyperlesson').hidden = mode !== 'hyper' || orb;
+  $('hyporblesson').hidden = mode !== 'hyper' || !orb;
+  const domainView = mode === 'hyper' && !orb;
+  $('legend-plus').innerHTML = domainView
+    ? '<i class="chip wgrad"></i> −w to +w' : '<i class="chip plus"></i> ψ &gt; 0';
+  $('legend-minus').hidden = domainView;
+  $('legend-lone').hidden = !(mode === 'vsepr' || (domainView && state.hlone > 0));
+  if (mode === 'hyper') cam.dist = orb ? 4.6 : 6.2;
+}
+
+function updateHyporbReadout() {
+  const host = $('hyporb-readout');
+  if (!host) return;
+  const w0 = state.hw0;
+  const at = `slice at w = <b>${w0.toFixed(1)}</b> bohr radii.<br/>`;
+  const k = ORB4_STATES[state.horb].key;
+  let body;
+  if (k === '2s') {
+    const R = 3.75;
+    body = Math.abs(w0) < R
+      ? `The radial node is a 3-sphere at r = 3.75. Your slice cuts it as a shell of silence, radius <b>${Math.sqrt(R * R - w0 * w0).toFixed(2)}</b>: yellow core inside, blue skirt beyond.`
+      : `The slice has passed outside the node 3-sphere entirely. Only the faint blue outer skirt is left.`;
+  } else if (k === '2px') {
+    body = 'An honest dumbbell, strongest at w = 0, thinning as the slice slides away from its heart. Some orbitals survive the move to 4-D unbothered.';
+  } else if (k === '2pw') {
+    body = Math.abs(w0) < 0.4
+      ? '<b>Gone.</b> Both lobes lie off your slice. The nodal wall between them is not a plane in your world; it is your world.'
+      : `You are inside the ${w0 > 0 ? 'yellow (+)' : 'blue (−)'} lobe: one sign of ψ fills every direction you can see.`;
+  } else if (k === '3dzw') {
+    body = Math.abs(w0) < 0.4
+      ? 'Nothing to see: the slice sits exactly between the four lobes. Keep sliding.'
+      : `In this slice it wears a 2p<sub>z</sub> costume${w0 > 0 ? '' : ', colors flipped'}. Only the sweep through w betrays the extra node.`;
+  } else {
+    body = Math.abs(w0) < 0.3
+      ? 'At w = 0 the w² term sleeps: a pure yellow pillar along z.'
+      : `Nodal walls stand at z = ±${Math.abs(w0).toFixed(1)}; in the slab between them, where w² wins, ψ runs blue.`;
+  }
+  host.innerHTML = at + body;
+}
+
 // ── the live equation, written in chalk ─────────────────────────────
 
 const RADIAL_TEXT = {
@@ -169,7 +291,7 @@ function updateEquation() {
       `an exact solution of the Schrödinger equation for hydrogen · ${n - l - 1} radial node${n - l - 1 === 1 ? '' : 's'}, ${l} angular`;
   } else if (mode === 'wave') {
     const { n, l } = state;
-    $('eq-title').innerHTML = `<i>\u03c8</i> \u2014 the wavefunction`;
+    $('eq-title').innerHTML = `<i>\u03c8</i>, the wavefunction`;
     $('eq-body').innerHTML =
       `R(<i>r</i>) \u221d ${fmt(RADIAL_TEXT[`${n},${l}`] || '')} &nbsp; for &nbsp; <b>${n}${SUBSHELL[l]}</b>`;
     $('eq-note').textContent = 'pick n and \u2113 in the tray; the curve, the cloud and the count of nodes follow';
@@ -184,7 +306,7 @@ function updateEquation() {
     $('eq-body').innerHTML = eq;
     $('eq-note').textContent =
       `mixing makes a directed lobe: ${state.hyb} orbitals point ${angle} apart`;
-  } else {
+  } else if (mode === 'vsepr') {
     const labels = vsepr.labels();
     const a = vsepr.minAngle();
     const preset = PRESETS.find((p) => p.bonds === state.bonds && p.lone === state.lone);
@@ -303,11 +425,11 @@ function drawRadialGraph() {
   g.font = 'italic 15px "STIX Two Text", serif';
   g.fillText('R(r)', pad + 6, 26);
   g.fillStyle = 'rgba(232,210,122,0.8)';
-  g.fillText('r\u00b2R\u00b2 \u2014 where the electron lives', pad + 6, H - 34);
+  g.fillText('r\u00b2R\u00b2, where the electron lives', pad + 6, H - 34);
   g.fillStyle = 'rgba(233,231,218,0.45)';
   g.fillText('r \u2192 (Bohr radii)', W - 150, H - 6);
   $('graph-caption').textContent =
-    `the radial wave of ${state.n}${SUBSHELL[state.l]} \u2014 ${nodes} spherical node${nodes === 1 ? '' : 's'} (pink), plus ${state.l} angular`;
+    `the radial wave of ${state.n}${SUBSHELL[state.l]}: ${nodes} spherical node${nodes === 1 ? '' : 's'} (pink), plus ${state.l} angular`;
 }
 
 function refreshWaveTray() {
@@ -341,6 +463,13 @@ function apply() {
     steps($('pick-hyb'), ['sp', 'sp2', 'sp3'], state.hyb,
       (v) => { state.hyb = v; apply(); },
       (v) => v.replace(/(\d)/, '<sup>$1</sup>'));
+  } else if (mode === 'hyper') {
+    if (state.hview === 'orb') hyporb.set(state.horb);
+    else hyper.set(state.hbonds, state.hlone);
+    refreshHyperTray();
+    syncHyperChrome();
+    if (state.hview === 'orb') updateHyporbReadout();
+    else updateHyperReadout();
   } else {
     vsepr.set(state.bonds, state.lone);
     refreshVseprTray();
@@ -378,19 +507,28 @@ for (const btn of document.querySelectorAll('.mode')) {
     $('tray-hybrid').hidden = mode !== 'hybrid';
     $('tray-sup').hidden = mode !== 'sup';
     $('tray-vsepr').hidden = mode !== 'vsepr';
+    $('tray-hyper').hidden = mode !== 'hyper';
     $('lesson').hidden = mode !== 'wave';
     $('suplesson').hidden = mode !== 'sup';
-    $('equation').hidden = mode === 'wave' || mode === 'sup';
+    $('equation').hidden = mode === 'wave' || mode === 'sup' || mode === 'hyper';
     $('legend').style.visibility = mode === 'vsepr' ? 'hidden' : 'visible';
-    $('legend-lone').hidden = mode !== 'vsepr';
+    syncHyperChrome();
     $('board-note-body').textContent = ABOUT[mode];
     $('board-note').open = false;
-    cam.dist = mode === 'vsepr' ? 5.4 : 4.6;
+    cam.dist = mode === 'vsepr' ? 5.4 : mode === 'hyper' ? 6.2 : 4.6;
     apply();
   });
 }
 
 $('sup-run').addEventListener('change', (e) => { supRunning = e.target.checked; });
+$('hyper-spin4').addEventListener('change', (e) => { hyper.spin4 = e.target.checked; });
+$('hyper-shake').addEventListener('click', () => hyper.scatter());
+$('hyporb-sweep').addEventListener('change', (e) => { hyporbSweep = e.target.checked; });
+$('hyporb-w').addEventListener('input', (e) => {
+  state.hw0 = parseFloat(e.target.value);
+  if (hyporbSweep) { hyporbSweep = false; $('hyporb-sweep').checked = false; }
+  updateHyporbReadout();
+});
 
 $('ctl-spin').addEventListener('change', (e) => { cam.autoSpin = e.target.checked; });
 $('btn-shot').addEventListener('click', () => {
@@ -430,6 +568,19 @@ function frame(now) {
   if (mode === 'vsepr') {
     vsepr.render(cam, canvas, dt);
     if ((eqTick++ % 15) === 0) updateEquation();   // live angle readout
+  } else if (mode === 'hyper') {
+    if (state.hview === 'orb') {
+      if (hyporbSweep) {
+        state.hw0 = 6.5 * Math.sin((now / 1000) * 0.35);
+        $('hyporb-w').value = String(state.hw0);
+      }
+      gl.disable(gl.DEPTH_TEST);
+      hyporb.render(cam, canvas, now / 1000, state.hw0);
+      if ((eqTick++ % 15) === 0) updateHyporbReadout();
+    } else {
+      hyper.render(cam, canvas, dt);
+      if ((eqTick++ % 15) === 0) updateHyperReadout();
+    }
   } else {
     if (mode === 'sup' && supRunning) supClock += dt;
     orbitals.supClock = supClock;

@@ -22,6 +22,7 @@
       <button class="mode" data-mode="hybrid">Hybridization</button>
       <button class="mode" data-mode="sup">Superposition</button>
       <button class="mode" data-mode="vsepr">VSEPR</button>
+      <button class="mode" data-mode="hyper">4D</button>
     </nav>
   </header>
 
@@ -106,9 +107,96 @@
     lamp you have ever seen.</p>
   </aside>
 
+  <aside id="hyperlesson" hidden>
+    <h2>VSEPR with one more axis</h2>
+
+    <div id="hyper-readout"></div>
+
+    <h3>Same rule, bigger room</h3>
+    <p>Everything you know about VSEPR survives: electron domains repel,
+    and they spread out as far from each other as they can. The only thing
+    this board changes is the room. Each domain now sits at a fixed
+    distance from the nucleus in four dimensions, a point (x, y, z, w),
+    and the repulsion runs exactly as before. You are watching the result
+    projected down to 3-D, the way a photograph flattens 3-D onto paper.
+    Color carries the coordinate the projection loses, like a thermal
+    map: cool blue leans toward −w, hot red toward +w, and grey sits
+    near w = 0.</p>
+
+    <h3>Five bonds stop fighting</h3>
+    <p>In our world, five domains never find peace. They split into two
+    unequal jobs: two axial bonds at 90° and three equatorial at 120°.
+    That is PF₅, the trigonal bipyramid, and its bonds are provably not
+    all alike. Give the domains one more axis and the fight ends: five
+    points settle into the <i>5-cell</i>, the 4-D cousin of the
+    tetrahedron, with every pair at 104.48°, all identical. The readout
+    above is measuring the live simulation, which was never told that
+    shape exists.</p>
+
+    <h3>Hybrids to match: sp⁴</h3>
+    <p>Four dimensions hold four p orbitals; p<sub>w</sub> joins
+    p<sub>x</sub>, p<sub>y</sub>, p<sub>z</sub>. Mix the s orbital with
+    all four and you get five identical hybrid lobes aimed at the corners
+    of the 5-cell, by the same recipe that builds sp³ here at home.
+    A 4-D carbon would carry five valence electrons and bond five ways:
+    methane's cousin holds five hydrogens without strain.</p>
+
+    <h3>Eight bonds, all right angles</h3>
+    <p>From six domains up to eight, 90° is the best guaranteed spacing,
+    and that is a proved theorem, not a guess. Eight domains snap into
+    the <i>16-cell</i>, the 4-D octahedron: every neighbor at exactly
+    90°, every bond alike. In 3-D, eight domains have to squeeze to about
+    75°. One extra axis and hypervalence stops being crowded.</p>
+
+    <p class="paper-link">The math behind this board, from the repulsion
+    rule to a 4-D periodic table, is written up properly here:<br/>
+    <a href="paper.html">Chemistry with one more axis: the paper</a></p>
+  </aside>
+
+  <aside id="hyporblesson" hidden>
+    <h2>Orbitals with one more axis</h2>
+
+    <div id="hyporb-readout"></div>
+
+    <h3>Slicing is seeing</h3>
+    <p>A 4-D wavefunction gives a value at every point (x, y, z, w), and
+    no single picture can show all of it. The honest trick is the CT
+    scanner's: hold w fixed, render the 3-D slice, then slide w and watch
+    the picture change. That is the slider below, and these are true 4-D
+    hydrogen states, evaluated exactly, nodes and all. Yellow and blue
+    are the two signs of ψ, same as the Orbitals board.</p>
+
+    <h3>Nodes get promoted</h3>
+    <p>The counting rule survives: an orbital still has n − ℓ − 1 radial
+    nodes and ℓ angular ones. But each node is now a bigger creature.
+    A radial node, a hollow sphere in our world, becomes a 3-sphere;
+    your slice meets it as a shell that grows, shrinks, and vanishes as
+    w moves. Try <i>2s</i> and watch its shell of silence breathe.</p>
+
+    <h3>The orbital that hides</h3>
+    <p>An angular node used to be a plane. In 4-D it is a whole 3-D
+    hyperplane, and that means it can be the very slice you are looking
+    at. Try <i>2p<sub>w</sub></i>: its positive lobe floats entirely at
+    w &gt; 0, its negative lobe at w &lt; 0. At w = 0 the orbital
+    vanishes from view everywhere, because its nodal wall is not a
+    surface in your world. It is your world. Nudge the slider and all
+    of space glows one sign, then flips.</p>
+
+    <h3>The costume trick</h3>
+    <p>Try <i>3d<sub>zw</sub></i>. In any single slice it is
+    indistinguishable from a plain 2p<sub>z</sub>, flipping sign as the
+    slice crosses w = 0. A chemist confined to one slice would misassign
+    it; only the sweep reveals the hidden node. Cross-sections are
+    honest about what they show and silent about what they cut.</p>
+
+    <p class="paper-link">The wavefunctions behind these slices, and the
+    rest of the math, are in the paper:<br/>
+    <a href="paper.html">Chemistry with one more axis: the paper</a></p>
+  </aside>
+
   <div id="legend">
-    <span><i class="chip plus"></i> ψ &gt; 0</span>
-    <span><i class="chip minus"></i> ψ &lt; 0</span>
+    <span id="legend-plus"><i class="chip plus"></i> ψ &gt; 0</span>
+    <span id="legend-minus"><i class="chip minus"></i> ψ &lt; 0</span>
     <span id="legend-lone" hidden><i class="chip lone"></i> lone pair</span>
   </div>
 
@@ -164,6 +252,51 @@
         <div class="check" style="margin-top:6px">
           <input id="sup-run" type="checkbox" checked />
           <label for="sup-run" style="font-style:italic">let the clocks run</label>
+        </div>
+      </div>
+    </div>
+
+    <div id="tray-hyper" class="tray-group" hidden>
+      <div class="knob">
+        <label>show</label>
+        <div class="steps" id="hyper-view"></div>
+      </div>
+      <div id="hyper-sub-bonds" class="tray-sub">
+        <div class="knob">
+          <label>bonds</label>
+          <div class="steps" id="hyper-bonds"></div>
+        </div>
+        <div class="knob">
+          <label>lone pairs</label>
+          <div class="steps" id="hyper-lone"></div>
+        </div>
+        <div class="knob">
+          <label>the fourth axis</label>
+          <div class="check" style="margin-top:6px">
+            <input id="hyper-spin4" type="checkbox" checked />
+            <label for="hyper-spin4" style="font-style:italic">turn through w</label>
+          </div>
+        </div>
+        <div class="knob">
+          <label>stuck in a jam?</label>
+          <button class="step" id="hyper-shake">shake</button>
+        </div>
+      </div>
+      <div id="hyper-sub-orb" class="tray-sub" hidden>
+        <div class="knob">
+          <label>state</label>
+          <div class="steps" id="hyporb-state"></div>
+        </div>
+        <div class="knob wide">
+          <label>slice at w (bohr radii)</label>
+          <input id="hyporb-w" type="range" min="-7" max="7" step="0.05" value="2.5" />
+        </div>
+        <div class="knob">
+          <label>the sweep</label>
+          <div class="check" style="margin-top:6px">
+            <input id="hyporb-sweep" type="checkbox" checked />
+            <label for="hyporb-sweep" style="font-style:italic">glide through w</label>
+          </div>
         </div>
       </div>
     </div>

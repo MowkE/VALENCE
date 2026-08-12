@@ -1,4 +1,4 @@
-/** gl.js — shared WebGL2 helpers: compile, matrices, orbit camera. */
+/** gl.js: shared WebGL2 helpers: compile, matrices, orbit camera. */
 
 export function compile(gl, vsSrc, fsSrc) {
   const make = (type, src) => {

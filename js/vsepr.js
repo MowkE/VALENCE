@@ -1,16 +1,16 @@
 /**
- * vsepr.js — molecular geometry as it actually arises: electron domains
+ * vsepr.js: molecular geometry as it actually arises: electron domains
  * confined to a sphere, repelling each other until they settle. Nothing
- * is placed by formula — tetrahedral, seesaw, T-shaped all *emerge* from
+ * is placed by formula; tetrahedral, seesaw, T-shaped all *emerge* from
  * the repulsion, live. Lone pairs repel a little harder than bonds,
  * which is the whole reason water sits at 104.5° instead of 109.5°.
  */
 
 import { compile, perspective, lookAt } from './gl.js';
 
-const LONE_WEIGHT = 1.22;
+export const LONE_WEIGHT = 1.22;
 
-const VS = `#version 300 es
+export const VS = `#version 300 es
 precision highp float;
 in vec3 aPos;
 in vec3 aNrm;
@@ -30,7 +30,7 @@ void main() {
   vAlpha = uAlpha;
 }`;
 
-const FS = `#version 300 es
+export const FS = `#version 300 es
 precision highp float;
 in vec3 vNrm;
 in vec3 vCol;
@@ -46,7 +46,7 @@ void main() {
 
 // ── meshes ──
 
-function icosphere(subdiv) {
+export function icosphere(subdiv) {
   const t = (1 + Math.sqrt(5)) / 2;
   let verts = [
     [-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0],
@@ -74,7 +74,7 @@ function icosphere(subdiv) {
   return new Float32Array(out);
 }
 
-function cylinder(seg = 14) {
+export function cylinder(seg = 14) {
   const out = [];
   for (let i = 0; i < seg; i++) {
     const a0 = (i / seg) * Math.PI * 2, a1 = ((i + 1) / seg) * Math.PI * 2;
@@ -89,11 +89,11 @@ function cylinder(seg = 14) {
   return new Float32Array(out);
 }
 
-const norm = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); };
+export const norm = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); };
 const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
 
 // model matrix helpers (column-major)
-function trs(pos, zdir, scale, zscale = null) {
+export function trs(pos, zdir, scale, zscale = null) {
   const z = norm(zdir);
   const h = Math.abs(z[1]) < 0.98 ? [0, 1, 0] : [1, 0, 0];
   const x = norm([h[1] * z[2] - h[2] * z[1], h[2] * z[0] - h[0] * z[2], h[0] * z[1] - h[1] * z[0]]);
@@ -186,7 +186,7 @@ export class Vsepr {
     });
   }
 
-  /** smallest bond–central–bond angle, in degrees */
+  /** smallest bond-central-bond angle, in degrees */
   minAngle() {
     const bs = this.domains.filter((d) => !d.lone);
     let best = 180;
@@ -202,7 +202,7 @@ export class Vsepr {
   labels() {
     const n = this.bonds + this.lone;
     return {
-      electron: E_GEOMETRY[n] || '—',
+      electron: E_GEOMETRY[n] || 'crowded',
       shape: SHAPES[`${this.bonds},${this.lone}`] || 'custom',
     };
   }
