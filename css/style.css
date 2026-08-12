@@ -1,0 +1,266 @@
+/* VALENCE — the lecture blackboard, alive.
+   Deep green slate, a set of colored chalks (white for structure, yellow
+   and blue for the wavefunction's two signs, pink for lone pairs), and
+   STIX serif math written like board work. The one signature: the live
+   chalk equation beside the cloud it describes. */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --slate: #141c18;
+  --slate-2: #1a231f;
+  --tray: #10160f;
+  --chalk: #e9e7da;
+  --chalk-dim: #9aa89e;
+  --rule: #2c3a32;
+  --yellow: #e8d27a;
+  --blue: #8fb8d8;
+  --pink: #d8a0b8;
+  --serif: "STIX Two Text", "Times New Roman", serif;
+}
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--slate);
+  color: var(--chalk);
+  font: 15px/1.5 var(--serif);
+}
+
+::selection { background: var(--chalk); color: var(--slate); }
+:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+
+#view {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+#view:active { cursor: grabbing; }
+
+/* ── board head ── */
+#board-head {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 26px;
+  padding: 16px 24px 10px;
+  z-index: 10;
+  pointer-events: none;
+}
+#brand {
+  font-size: 25px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  font-variant: small-caps;
+}
+#modes { display: flex; gap: 20px; pointer-events: auto; }
+.mode {
+  font: italic 500 15.5px var(--serif);
+  color: var(--chalk-dim);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 2px 1px;
+  border-bottom: 2px solid transparent;
+}
+.mode:hover { color: var(--chalk); }
+.mode.on {
+  color: var(--chalk);
+  border-bottom-color: var(--yellow);   /* the chalk underline */
+}
+
+/* ── the live equation ── */
+#equation {
+  position: fixed;
+  top: 74px; left: 24px;
+  max-width: 420px;
+  z-index: 9;
+  pointer-events: none;
+}
+#eq-title { font-size: 21px; margin-bottom: 4px; }
+#eq-title b { font-weight: 600; }
+#eq-body {
+  font-size: 17.5px;
+  line-height: 1.55;
+  color: var(--chalk);
+}
+#eq-body i { font-style: italic; }
+#eq-body sub, #eq-body sup { font-size: 11px; }
+#eq-note {
+  margin-top: 6px;
+  font-style: italic;
+  font-size: 12.5px;
+  color: var(--chalk-dim);
+  max-width: 340px;
+  line-height: 1.5;
+}
+
+/* ── legend ── */
+#legend {
+  position: fixed;
+  right: 24px; top: 78px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--chalk-dim);
+  z-index: 9;
+  pointer-events: none;
+}
+.chip {
+  display: inline-block;
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  margin-right: 7px;
+  vertical-align: -1px;
+}
+.chip.plus { background: var(--yellow); }
+.chip.minus { background: var(--blue); }
+.chip.lone { background: var(--pink); }
+
+/* ── the chalk tray ── */
+#tray {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 28px;
+  padding: 12px 24px 14px;
+  background: var(--tray);
+  border-top: 1px solid var(--rule);
+  z-index: 10;
+}
+.tray-group { display: flex; gap: 26px; align-items: flex-end; flex-wrap: wrap; }
+.tray-group[hidden] { display: none; }   /* flex would defeat [hidden] — LUMA taught this */
+.knob label {
+  display: block;
+  font-style: italic;
+  font-size: 12.5px;
+  color: var(--chalk-dim);
+  margin-bottom: 5px;
+}
+.knob.wide { min-width: 220px; }
+
+.steps { display: flex; gap: 5px; }
+.step {
+  min-width: 34px;
+  padding: 5px 8px;
+  font: 500 15px var(--serif);
+  color: var(--chalk-dim);
+  background: none;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  cursor: pointer;
+}
+.step:hover { color: var(--chalk); border-color: var(--chalk-dim); }
+.step.on {
+  color: var(--slate);
+  background: var(--chalk);
+  border-color: var(--chalk);
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 20px;
+  background: transparent;
+  cursor: ew-resize;
+}
+input[type="range"]::-webkit-slider-runnable-track { height: 2px; background: var(--rule); }
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px; height: 14px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: var(--chalk);
+}
+input[type="range"]::-moz-range-track { height: 2px; background: var(--rule); }
+input[type="range"]::-moz-range-thumb {
+  width: 14px; height: 14px;
+  border: none; border-radius: 50%;
+  background: var(--chalk);
+}
+
+select {
+  padding: 6px 9px;
+  font: 14.5px var(--serif);
+  color: var(--chalk);
+  background: var(--slate-2);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  min-width: 230px;
+}
+
+#tray-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-style: italic;
+  font-size: 14px;
+  color: var(--chalk-dim);
+  cursor: pointer;
+}
+.check input {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 13px; height: 13px;
+  border: 1px solid var(--chalk-dim);
+  border-radius: 3px;
+  cursor: pointer;
+}
+.check input:checked { background: var(--chalk); border-color: var(--chalk); }
+#btn-shot {
+  font: italic 500 14px var(--serif);
+  color: var(--chalk-dim);
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--rule);
+  cursor: pointer;
+  padding-bottom: 1px;
+}
+#btn-shot:hover { color: var(--chalk); border-color: var(--chalk-dim); }
+
+#hint {
+  position: fixed;
+  right: 24px; bottom: 86px;
+  font-style: italic;
+  font-size: 12.5px;
+  color: rgba(233, 231, 218, 0.34);
+  z-index: 8;
+  pointer-events: none;
+}
+
+/* ── error ── */
+#gl-error {
+  position: fixed;
+  inset: 0;
+  display: none;
+  place-items: center;
+  text-align: center;
+  background: var(--slate);
+  z-index: 40;
+  padding: 0 24px;
+}
+#gl-error.show { display: grid; }
+#gl-error h2 { font-weight: 600; margin-bottom: 6px; }
+#gl-error p { color: var(--chalk-dim); }
+
+@media (max-width: 760px) {
+  #equation { max-width: 62vw; }
+  #eq-body { font-size: 15px; }
+  #tray { gap: 14px; overflow-x: auto; }
+  #hint, #legend { display: none; }
+}
