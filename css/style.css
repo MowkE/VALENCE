@@ -296,7 +296,7 @@ select {
 }
 
 /* ── the wavefunction lesson ── */
-#lesson {
+#lesson, #suplesson {
   position: fixed;
   top: 74px; left: 24px; bottom: 84px;
   width: min(460px, 44vw);
@@ -306,13 +306,13 @@ select {
   scrollbar-width: thin;
   scrollbar-color: var(--rule) transparent;
 }
-#lesson[hidden] { display: none; }
-#lesson h2 {
+#lesson[hidden], #suplesson[hidden] { display: none; }
+#lesson h2, #suplesson h2 {
   font-size: 24px;
   font-weight: 600;
   margin-bottom: 10px;
 }
-#lesson h3 {
+#lesson h3, #suplesson h3 {
   font-size: 17px;
   font-weight: 600;
   margin: 18px 0 6px;
@@ -320,14 +320,14 @@ select {
   display: inline-block;
   padding-bottom: 2px;
 }
-#lesson p {
+#lesson p, #suplesson p {
   font-size: 14.5px;
   line-height: 1.65;
   color: var(--chalk);
   opacity: 0.92;
   margin-bottom: 4px;
 }
-#lesson i { font-style: italic; }
+#lesson i, #suplesson i { font-style: italic; }
 #radial-graph {
   width: 100%;
   height: auto;
@@ -344,6 +344,36 @@ select {
 }
 
 @media (max-width: 760px) {
-  #lesson { width: auto; right: 24px; }
+  #lesson, #suplesson { width: auto; right: 24px; }
   #board-note { display: none; }
+}
+
+
+/* ── superposition readout + dials ── */
+#sup-readout {
+  margin: 6px 0 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.28);
+  font-size: 14px;
+  line-height: 1.7;
+}
+#sup-readout b { font-weight: 600; }
+#sup-readout .lightchip {
+  display: inline-block;
+  width: 30px; height: 13px;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  vertical-align: -2px;
+  margin: 0 4px;
+}
+#sup-dials { display: flex; gap: 12px; }
+#sup-dials .dial { width: 84px; }
+#sup-dials .dial span {
+  display: block;
+  text-align: center;
+  font-size: 12.5px;
+  font-style: italic;
+  color: var(--chalk-dim);
 }

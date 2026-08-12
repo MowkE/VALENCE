@@ -1,10 +1,10 @@
 /**
- * main.js — the board: mode switching, chalk-tray controls, the live
+ * main.js, the board: mode switching, chalk-tray controls, the live
  * equation, and the frame loop.
  */
 
 import { Camera } from './gl.js';
-import { Orbitals, rnl } from './orbitals.js';
+import { Orbitals, rnl, SUP_E } from './orbitals.js';
 import { Vsepr, PRESETS } from './vsepr.js';
 
 const $ = (id) => document.getElementById(id);
@@ -28,7 +28,9 @@ const state = {
   n: 2, l: 1, m: 0,
   hyb: 'sp3', mix: 1,
   bonds: 2, lone: 2,
+  supC: [1, 0, 0.9, 0], supPreset: 'antenna',
 };
+let supClock = 0, supRunning = true;
 
 // ── what each board is actually computing ──────────────────────────
 
@@ -36,8 +38,89 @@ const ABOUT = {
   orbitals: 'This is not a model or an artist\u2019s drawing. For every pixel, every frame, the graphics card evaluates the exact hydrogen wavefunction \u2014 the formula on the board \u2014 at about ninety points along the line of sight and adds up the glow (a technique called raymarching). Yellow where \u03c8 is positive, blue where negative; brightness is \u03c8\u00b2. Distances are real Bohr radii (0.53 \u00c5ngstr\u00f6m units), scaled to fit the board.',
   wave: 'The 3-D cloud behind this text is the orbital you last picked, still rendered live. The graph below is its radial part R(r) \u2014 the same function the shader evaluates \u2014 with the shaded curve showing r\u00b2R\u00b2, the probability of finding the electron at each distance from the nucleus.',
   hybrid: 'The slider builds \u03c8 = c\u2080\u00b72s + c\u2081\u00b72p\u2093 + \u2026 \u2014 a plain weighted sum of the hydrogen solutions, evaluated live exactly like the Orbitals board, with the weights kept normalised. Waves that reinforce on one side and cancel on the other make the directed lobe that real bonds are built from.',
+  sup: 'Same raymarched engine as the Orbitals board, but each mixed orbital now carries a clock that ticks at a rate set by its energy (E = \u221213.6/n\u00b2 eV \u2014 the AP formula). The board runs those clocks about 10\u00b9\u2075 times slower than reality. Brightness is still \u03c8\u00b2; the yellow\u2013blue tint follows the wave\u2019s phase as it turns.',
   vsepr: 'The atoms are not placed \u2014 they are released. Each electron domain is a point pinned to a sphere, repelling every other like charges (1/d\u00b2); the simulation nudges them every frame until they settle. Lone pairs push 1.22\u00d7 harder, because they sit closer to the nucleus and spread wider \u2014 and that single bias is why water reads \u2248104.5\u00b0 below. The code was never told that number.',
 };
+
+// ── superposition board: presets, spectral readout ─────────────────
+
+const SUP_PRESETS = {
+  still: { c: [1, 0, 0, 0], label: 'still' },
+  breathe: { c: [1, 0.85, 0, 0], label: 'breathing' },
+  antenna: { c: [1, 0, 0.9, 0], label: 'the antenna' },
+  hybrid: { c: [0, 1, 1, 0], label: 'frozen hybrid' },
+  red: { c: [0, 0, 1, 0.9], label: 'red light' },
+};
+const SUP_N = [1, 2, 2, 3];
+const SUP_NAMES = ['1s', '2s', '2p', '3d'];
+
+function wavelengthColor(nm) {
+  if (nm < 380) return '#5a3f8a';
+  if (nm > 750) return '#5a1f16';
+  let r = 0, g = 0, b = 0;
+  if (nm < 440) { r = -(nm - 440) / 60; b = 1; }
+  else if (nm < 490) { g = (nm - 440) / 50; b = 1; }
+  else if (nm < 510) { g = 1; b = -(nm - 510) / 20; }
+  else if (nm < 580) { r = (nm - 510) / 70; g = 1; }
+  else if (nm < 645) { r = 1; g = -(nm - 645) / 65; }
+  else { r = 1; }
+  const q = (v) => Math.round(255 * Math.max(0, Math.min(1, v)));
+  return `rgb(${q(r)},${q(g)},${q(b)})`;
+}
+
+function updateSupReadout() {
+  const host = $('sup-readout');
+  if (!host) return;
+  const c = state.supC;
+  let bi = -1, bj = -1, bw = 0;
+  for (let i = 0; i < 4; i++) {
+    for (let j = i + 1; j < 4; j++) {
+      const w = Math.abs(c[i] * c[j]);
+      if (w > 0.02 && SUP_E[i] !== SUP_E[j] && w > bw) { bw = w; bi = i; bj = j; }
+    }
+  }
+  if (bi < 0) {
+    host.innerHTML = '<b>All clocks agree.</b> Every ingredient shares one energy, ' +
+      'so nothing beats and the cloud holds its shape: a stationary state. ' +
+      'This atom is silent: no slosh, no light.';
+    return;
+  }
+  const dE = Math.abs(SUP_E[bi] - SUP_E[bj]);
+  const fHz = dE / 4.1357e-15;
+  const nm = 1239.8 / dE;
+  const series = { 1: 'Lyman series, ultraviolet', 2: 'Balmer series, visible light', 3: 'Paschen series, infrared' }[
+    Math.min(SUP_N[bi], SUP_N[bj])];
+  const band = nm < 380 ? 'ultraviolet' : nm > 750 ? 'infrared' : 'visible';
+  host.innerHTML =
+    `<b>${SUP_NAMES[bi]} and ${SUP_NAMES[bj]}</b> are beating.<br/>` +
+    `energy gap ΔE = <b>${dE.toFixed(2)} eV</b> → the cloud sloshes ` +
+    `<b>${(fHz / 1e15).toFixed(2)} × 10¹⁵</b> times per second → ` +
+    `light at <b>${nm.toFixed(0)} nm</b>` +
+    `<span class="lightchip" style="background:${wavelengthColor(nm)}"></span>` +
+    `${series || band}.`;
+}
+
+function refreshSupTray() {
+  steps($('sup-presets'), Object.keys(SUP_PRESETS), state.supPreset, (k) => {
+    state.supPreset = k;
+    state.supC = [...SUP_PRESETS[k].c];
+    apply();
+  }, (k) => SUP_PRESETS[k].label);
+  const host = $('sup-dials');
+  host.replaceChildren();
+  state.supC.forEach((v, i) => {
+    const d = document.createElement('div');
+    d.className = 'dial';
+    d.innerHTML = `<input type="range" min="0" max="1" step="0.05" value="${v}"><span>${SUP_NAMES[i]}</span>`;
+    d.querySelector('input').addEventListener('input', (e) => {
+      state.supC[i] = parseFloat(e.target.value);
+      state.supPreset = '';
+      orbitals.setSuperposition(state.supC);
+      updateSupReadout();
+    });
+    host.append(d);
+  });
+}
 
 // ── the live equation, written in chalk ─────────────────────────────
 
@@ -89,7 +172,7 @@ function updateEquation() {
     $('eq-title').innerHTML = `<i>\u03c8</i> \u2014 the wavefunction`;
     $('eq-body').innerHTML =
       `R(<i>r</i>) \u221d ${fmt(RADIAL_TEXT[`${n},${l}`] || '')} &nbsp; for &nbsp; <b>${n}${SUBSHELL[l]}</b>`;
-    $('eq-note').textContent = 'pick n and \u2113 in the tray \u2014 the curve, the cloud and the count of nodes follow';
+    $('eq-note').textContent = 'pick n and \u2113 in the tray; the curve, the cloud and the count of nodes follow';
   } else if (mode === 'hybrid') {
     const eq = {
       sp: '<i>ψ</i> = (s + p<sub>z</sub>) / √2',
@@ -100,7 +183,7 @@ function updateEquation() {
     $('eq-title').innerHTML = `<b>${state.hyb.replace(/(\d)/, '$1')}</b> hybrid`;
     $('eq-body').innerHTML = eq;
     $('eq-note').textContent =
-      `mixing makes a directed lobe — ${state.hyb} orbitals point ${angle} apart`;
+      `mixing makes a directed lobe: ${state.hyb} orbitals point ${angle} apart`;
   } else {
     const labels = vsepr.labels();
     const a = vsepr.minAngle();
@@ -249,6 +332,10 @@ function apply() {
     orbitals.setOrbital(state.n, state.l, state.m);
     refreshWaveTray();
     drawRadialGraph();
+  } else if (mode === 'sup') {
+    orbitals.setSuperposition(state.supC);
+    refreshSupTray();
+    updateSupReadout();
   } else if (mode === 'hybrid') {
     orbitals.setHybrid(state.hyb, state.mix);
     steps($('pick-hyb'), ['sp', 'sp2', 'sp3'], state.hyb,
@@ -267,7 +354,7 @@ function apply() {
   PRESETS.forEach((p, i) => {
     const o = document.createElement('option');
     o.value = String(i);
-    o.textContent = `${p.f} — ${p.bonds} bonds, ${p.lone} lone`;
+    o.textContent = `${p.f}, ${p.bonds} bonds, ${p.lone} lone`;
     sel.append(o);
   });
   sel.addEventListener('change', () => {
@@ -289,9 +376,11 @@ for (const btn of document.querySelectorAll('.mode')) {
     $('tray-orbitals').hidden = mode !== 'orbitals';
     $('tray-wave').hidden = mode !== 'wave';
     $('tray-hybrid').hidden = mode !== 'hybrid';
+    $('tray-sup').hidden = mode !== 'sup';
     $('tray-vsepr').hidden = mode !== 'vsepr';
     $('lesson').hidden = mode !== 'wave';
-    $('equation').hidden = mode === 'wave';   // the lesson replaces the board writing
+    $('suplesson').hidden = mode !== 'sup';
+    $('equation').hidden = mode === 'wave' || mode === 'sup';
     $('legend').style.visibility = mode === 'vsepr' ? 'hidden' : 'visible';
     $('legend-lone').hidden = mode !== 'vsepr';
     $('board-note-body').textContent = ABOUT[mode];
@@ -300,6 +389,8 @@ for (const btn of document.querySelectorAll('.mode')) {
     apply();
   });
 }
+
+$('sup-run').addEventListener('change', (e) => { supRunning = e.target.checked; });
 
 $('ctl-spin').addEventListener('change', (e) => { cam.autoSpin = e.target.checked; });
 $('btn-shot').addEventListener('click', () => {
@@ -340,6 +431,8 @@ function frame(now) {
     vsepr.render(cam, canvas, dt);
     if ((eqTick++ % 15) === 0) updateEquation();   // live angle readout
   } else {
+    if (mode === 'sup' && supRunning) supClock += dt;
+    orbitals.supClock = supClock;
     gl.disable(gl.DEPTH_TEST);
     orbitals.render(cam, canvas, now / 1000);
   }

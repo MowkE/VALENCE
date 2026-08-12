@@ -35,6 +35,9 @@ uniform vec4 uCoef;
 uniform float uRScale;      // world radius -> bohr radii
 uniform float uNorm;        // brightness normalisation (JS-computed max psi^2)
 uniform float uTime;
+uniform int uSup;           // 1 = time-dependent superposition mode
+uniform vec4 uC4;           // weights over [1s, 2s, 2pz, 3dz2]
+uniform vec4 uPh;           // each basis state's clock angle, E_k * t
 out vec4 fragColor;
 
 const vec3 CHALK_PLUS  = vec3(0.91, 0.83, 0.48);   // yellow chalk
@@ -94,6 +97,21 @@ float psi(vec3 p) {
   return Rnl(uN, uL, r) * Ylm(uL, uM, d);
 }
 
+// the superposition as a complex number (re, im): every basis orbital
+// spins its own clock e^{-iE_k t}; the mix is their weighted sum
+vec2 psiC(vec3 p) {
+  float wr = length(p);
+  vec3 d = wr > 1e-5 ? p / wr : vec3(0.0, 0.0, 1.0);
+  float r = wr * uRScale;
+  vec4 B = vec4(
+    Rnl(1, 0, r) * 0.2821,
+    Rnl(2, 0, r) * 0.2821,
+    Rnl(2, 1, r) * 0.4886 * d.z,
+    Rnl(3, 2, r) * 0.3154 * (3.0 * d.z * d.z - 1.0)
+  ) * uC4;
+  return vec2(dot(B, cos(uPh)), -dot(B, sin(uPh)));
+}
+
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 
 void main() {
@@ -115,9 +133,15 @@ void main() {
   float T = 1.0;                       // transmittance: front lobes occlude back
   for (int i = 0; i < STEPS; i++) {
     vec3 p = uEye + dir * t;
-    float ps = psi(p);
-    float dens = min(ps * ps * uNorm, 2.0);
-    vec3 chalk = ps >= 0.0 ? CHALK_PLUS : CHALK_MINUS;
+    vec2 pc = uSup == 1 ? psiC(p) : vec2(psi(p), 0.0);
+    float d2 = dot(pc, pc);
+    // superpositions span a huge dynamic range (the 1s core outshines the
+    // outer lobes ~60x) — compress it so both stay visible
+    float dens = uSup == 1
+      ? 1.45 * pow(min(d2 * uNorm, 3.0), 0.55)
+      : min(d2 * uNorm, 2.0);
+    float w = d2 > 1e-9 ? pc.x * inversesqrt(d2) : 1.0;
+    vec3 chalk = mix(CHALK_MINUS, CHALK_PLUS, w * 0.5 + 0.5);
     acc += chalk * dens * dt * T * 1.6;
     T *= exp(-dens * dt * 1.9);
     t += dt;
@@ -143,6 +167,26 @@ export function rnl(n, l, r) {
 }
 
 const R_SCALE = { 1: 4.5, 2: 9.5, 3: 17.0, 4: 27.0 };
+
+// the four basis states of the Superposition board and their energies (eV)
+export const SUP_BASIS = ['1s', '2s', '2p', '3d'];
+export const SUP_E = [-13.6, -3.4, -3.4, -1.511];
+export const SUP_SPEED = 0.45;   // clock radians per second per eV (slowed ~1e15x)
+
+function supPsi(c, d, r, phases) {
+  const B = [
+    rnl(1, 0, r) * 0.2821,
+    rnl(2, 0, r) * 0.2821,
+    rnl(2, 1, r) * 0.4886 * d[2],
+    rnl(3, 2, r) * 0.3154 * (3 * d[2] * d[2] - 1),
+  ];
+  let re = 0, im = 0;
+  for (let k = 0; k < 4; k++) {
+    re += c[k] * B[k] * Math.cos(phases[k]);
+    im -= c[k] * B[k] * Math.sin(phases[k]);
+  }
+  return re * re + im * im;
+}
 
 function maxDensity(n, l, hybridCoef) {
   // max of psi^2 along a dense radial sweep of directions
@@ -193,8 +237,34 @@ export class Orbitals {
   }
 
   setOrbital(n, l, m) {
-    this.state = { n, l, m, hybrid: false, coef: [1, 0, 0, 0] };
+    this.state = { n, l, m, hybrid: false, sup: false, coef: [1, 0, 0, 0] };
     this.refresh();
+  }
+
+  /** weights over [1s, 2s, 2pz, 3dz2]; time evolution happens in render */
+  setSuperposition(c4) {
+    const len = Math.hypot(...c4) || 1;
+    const c = c4.map((v) => v / len);
+    this.state = { n: 3, l: 0, m: 0, hybrid: false, sup: true, coef: c };
+    // radial scale follows the largest shell in the mix
+    const maxN = Math.max(...[1, 2, 2, 3].filter((_, i) => Math.abs(c[i]) > 0.03), 1);
+    const scale = R_SCALE[maxN];
+    // normalise brightness over sampled directions, radii and clock angles
+    let peak = 1e-12;
+    const dirs = [[0, 0, 1], [0, 0, -1], [0, 0, 0.6], [1, 0, 0], [0.7, 0, 0.7], [0.7, 0, -0.7]];
+    for (const d of dirs) {
+      const dl = Math.hypot(...d) || 1;
+      const dn = d.map((v) => v / dl);
+      for (let k = 1; k < 140; k++) {
+        const r = (k / 140) * 1.9 * scale;
+        for (const tau of [0, 0.9, 1.8, 2.7, 4.1]) {
+          const phases = SUP_E.map((E) => E * tau * SUP_SPEED);
+          peak = Math.max(peak, supPsi(c, dn, r, phases));
+        }
+      }
+    }
+    this.norm = 0.9 / peak;
+    this.rscale = scale;
   }
 
   /** kind: 'sp' | 'sp2' | 'sp3'; t: 0 = pure 2s, 1 = full hybrid */
@@ -212,6 +282,7 @@ export class Orbitals {
   }
 
   refresh() {
+    if (this.state.sup) return;
     const { n, l, hybrid, coef } = this.state;
     const peak = maxDensity(n, l, hybrid ? coef : null);
     this.norm = 1.15 / peak;
@@ -248,6 +319,9 @@ export class Orbitals {
     gl.uniform1f(u('uRScale'), this.rscale);
     gl.uniform1f(u('uNorm'), this.norm);
     gl.uniform1f(u('uTime'), time);
+    gl.uniform1i(u('uSup'), this.state.sup ? 1 : 0);
+    gl.uniform4fv(u('uC4'), this.state.sup ? this.state.coef : [0, 0, 0, 0]);
+    gl.uniform4fv(u('uPh'), SUP_E.map((E) => E * (this.supClock ?? 0) * SUP_SPEED));
     gl.bindVertexArray(this.vao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindVertexArray(null);
